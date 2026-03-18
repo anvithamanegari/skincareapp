@@ -45,9 +45,9 @@ export async function DELETE(request) {
 
     // Delete all user data in a transaction
     const result = await sql.transaction([
-      sql`DELETE FROM skin_scans WHERE user_id = ${userId}`,
-      sql`DELETE FROM user_preferences WHERE user_id = ${userId}`,
-      sql`DELETE FROM user_profiles WHERE user_id = ${userId}`,
+      sql`DELETE FROM skin_scans WHERE user_id = ${userIdInt}`,
+      sql`DELETE FROM user_preferences WHERE user_id = ${userIdInt}`,
+      sql`DELETE FROM user_profiles WHERE user_id = ${userIdInt}`,
       sql`DELETE FROM auth_sessions WHERE "userId" = ${userIdInt}`,
       sql`DELETE FROM auth_accounts WHERE "userId" = ${userIdInt}`,
       sql`DELETE FROM auth_users WHERE id = ${userIdInt}`,

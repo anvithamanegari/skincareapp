@@ -5,7 +5,6 @@ import React, { useEffect } from 'react';
 import './__create/consoleToParent';
 import { renderRootComponent } from 'expo-router/build/renderRootComponent';
 
-import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
 import './__create/reset.css';
 import CreateApp from './App';
 async function inlineGoogleFonts(): Promise<void> {
@@ -122,6 +121,4 @@ const CreateAppWithFonts = () => {
   return <CreateApp />;
 
 }
-LoadSkiaWeb().then(async () => {
-  renderRootComponent(CreateAppWithFonts)
-});
+renderRootComponent(CreateAppWithFonts);

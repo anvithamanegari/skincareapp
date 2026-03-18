@@ -110,9 +110,9 @@ export default function ScanResultsScreen() {
   };
 
   const getScoreColor = (score) => {
-    if (score >= 80) return colors.chart3;
+    if (score >= 80) return colors.chart1;
     if (score >= 60) return colors.chart2;
-    return colors.chart1;
+    return colors.chart3;
   };
 
   if (!loaded) {

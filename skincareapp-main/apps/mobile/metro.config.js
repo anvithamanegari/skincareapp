@@ -13,6 +13,8 @@ const {
 const config = getDefaultConfig(__dirname);
 
 const WEB_ALIASES = {
+  'react-native-purchases': path.resolve(__dirname, './polyfills/web/react-native-purchases.web.js'),
+  'react-native-purchases-ui': path.resolve(__dirname, './polyfills/web/react-native-purchases-ui.web.js'),
   'expo-secure-store': path.resolve(__dirname, './polyfills/web/secureStore.web.ts'),
   'react-native-webview': path.resolve(__dirname, './polyfills/web/webview.web.tsx'),
   'react-native-safe-area-context': path.resolve(

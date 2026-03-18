@@ -39,6 +39,8 @@ export default function CameraScreen() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [bodyPart, setBodyPart] = useState("face"); // face, hand, arm
   const cameraRef = useRef(null);
+  const abortControllerRef = useRef(null);
+  const userCancelledRef = useRef(false);
   const [hasGivenConsent, setHasGivenConsent] = useState(false);
   const [showConsentModal, setShowConsentModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -152,6 +154,7 @@ export default function CameraScreen() {
       // Send to analysis API with timeout
       console.log("[Camera] Sending to analysis API...");
       const controller = new AbortController();
+      abortControllerRef.current = controller;
       const timeoutId = setTimeout(() => {
         console.error("[Camera] Request timeout after 60s");
         controller.abort();
@@ -187,6 +190,8 @@ export default function CameraScreen() {
       }
 
       // Clear loading state before navigation
+      abortControllerRef.current = null;
+      userCancelledRef.current = false;
       setIsAnalyzing(false);
 
       // Navigate to results page
@@ -200,14 +205,18 @@ export default function CameraScreen() {
       });
     } catch (error) {
       console.error("[Camera] Error:", error);
+      abortControllerRef.current = null;
       setIsAnalyzing(false);
 
-      // Show user-friendly error
-      alert(
-        error.name === "AbortError"
-          ? "Analysis timed out. Please try again."
-          : `Failed to analyze: ${error.message}`,
-      );
+      if (error.name === "AbortError") {
+        if (!userCancelledRef.current) {
+          alert("Analysis timed out. Please try again.");
+        }
+        userCancelledRef.current = false;
+        return;
+      }
+
+      alert(`Failed to analyze: ${error.message}`);
     }
   };
 
@@ -326,6 +335,11 @@ export default function CameraScreen() {
             style={styles.cancelButton}
             onPress={() => {
               console.log("[Camera] User cancelled analysis");
+              userCancelledRef.current = true;
+              if (abortControllerRef.current) {
+                abortControllerRef.current.abort();
+                abortControllerRef.current = null;
+              }
               setIsAnalyzing(false);
             }}
           >

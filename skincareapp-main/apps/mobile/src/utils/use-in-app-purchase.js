@@ -1,4 +1,14 @@
-import Purchases, { LOG_LEVEL, PRODUCT_CATEGORY } from "react-native-purchases";
+let Purchases, LOG_LEVEL, PRODUCT_CATEGORY;
+try {
+  const rc = require("react-native-purchases");
+  Purchases = rc.default;
+  LOG_LEVEL = rc.LOG_LEVEL;
+  PRODUCT_CATEGORY = rc.PRODUCT_CATEGORY;
+} catch {
+  Purchases = { setLogLevel: () => {}, configure: () => {}, getOfferings: async () => ({}), setAttributes: async () => {}, logIn: async () => {}, purchasePackage: async () => { throw new Error("Purchases not available"); } };
+  LOG_LEVEL = { INFO: "INFO" };
+  PRODUCT_CATEGORY = { SUBSCRIPTION: "SUBSCRIPTION" };
+}
 import { Platform } from "react-native";
 import { create } from "zustand";
 import { useCallback, useState } from "react";

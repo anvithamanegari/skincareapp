@@ -7,7 +7,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, Mail, Lock, Eye, ArrowRight } from "lucide-react-native";
+import { ArrowLeft, Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "../constants/theme";
 import { useRouter } from "expo-router";
@@ -175,7 +175,7 @@ export default function SignInScreen() {
                 {showPassword ? (
                   <Eye size={20} color={colors.mutedForeground} />
                 ) : (
-                  <Lock size={20} color={colors.mutedForeground} />
+                  <EyeOff size={20} color={colors.mutedForeground} />
                 )}
               </Pressable>
             </View>
@@ -352,6 +352,6 @@ const styles = StyleSheet.create({
   signUpLink: {
     fontSize: 14,
     fontFamily: "Figtree_700Bold",
-    color: colors.primaryForeground,
+    color: colors.primary,
   },
 });

@@ -11,9 +11,9 @@ export const useAuthStore = create((set) => ({
   auth: null,
   setAuth: (auth) => {
     if (auth) {
-      SecureStore.setItemAsync(authKey, JSON.stringify(auth));
+      SecureStore.setItemAsync(authKey, JSON.stringify(auth)).catch(() => {});
     } else {
-      SecureStore.deleteItemAsync(authKey);
+      SecureStore.deleteItemAsync(authKey).catch(() => {});
     }
     set({ auth });
   },
