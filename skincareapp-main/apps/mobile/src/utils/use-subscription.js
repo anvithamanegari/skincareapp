@@ -15,6 +15,7 @@ try {
 }
 import { Platform } from "react-native";
 import { useAuth } from "@/utils/auth/useAuth";
+import { useAuthStore } from "@/utils/auth/store";
 
 const useSubscriptionStore = create((set, get) => ({
   status: null,
@@ -31,8 +32,10 @@ const useSubscriptionStore = create((set, get) => ({
     }
 
     try {
+      const jwt = useAuthStore.getState().auth?.jwt;
       const response = await fetch("/api/get-subscription-status", {
         method: "POST",
+        headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
       });
       if (!response.ok) {
         throw new Error(`Failed to check subscription: ${response.status}`);
@@ -51,8 +54,10 @@ const useSubscriptionStore = create((set, get) => ({
     set({ loading: true });
 
     try {
+      const jwt = useAuthStore.getState().auth?.jwt;
       const response = await fetch("/api/get-subscription-status", {
         method: "POST",
+        headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
       });
       if (!response.ok) {
         throw new Error(`Failed to refetch subscription: ${response.status}`);
@@ -166,7 +171,24 @@ export function useSubscription() {
       const purchaseResult = await Purchases.purchasePackage(packageToPurchase);
       console.log("Purchase successful:", purchaseResult);
 
-      // Refresh subscription status
+      // Immediately sync the active status to the backend so the UI
+      // reflects the purchase without waiting for the RevenueCat webhook.
+      try {
+        await fetch("/api/webhooks/revenuecat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            event: {
+              type: "INITIAL_PURCHASE",
+              app_user_id: auth.user.id.toString(),
+            },
+          }),
+        });
+      } catch (syncError) {
+        console.warn("Post-purchase sync failed (webhook will retry):", syncError);
+      }
+
+      // Refresh subscription status from backend
       await refetchSubscription();
 
       Alert.alert("Success", "Subscription activated!", [{ text: "OK" }]);

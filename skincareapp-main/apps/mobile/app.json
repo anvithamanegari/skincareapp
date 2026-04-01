@@ -19,6 +19,7 @@
         "backgroundColor": "#ffffff"
       },
       "permissions": [
+        "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
@@ -29,6 +30,12 @@
         "expo-router",
         {
           "sitemap": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan your skin for analysis."
         }
       ],
       [
@@ -57,7 +64,8 @@
       ],
       "expo-font",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "react-native-purchases"
     ],
     "web": {
       "bundler": "metro",
@@ -75,8 +83,8 @@
         "projectId": "14c2bfd8-e35a-4f99-8d39-3e02bb576dca"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
+    "updates": {
+      "enabled": false
     }
   }
 }

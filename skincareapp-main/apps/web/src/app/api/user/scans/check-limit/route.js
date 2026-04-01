@@ -1,17 +1,38 @@
 import sql from "@/app/api/utils/sql";
 import { auth } from "@/auth";
+import { jwtVerify } from "jose";
 
 const FREE_TIER_LIMIT = 5;
 
-export const POST = async (request) => {
+async function getUserId(request) {
   const session = await auth();
+  if (session?.user?.id) {
+    return session.user.id.toString();
+  }
 
-  if (!session?.user?.id) {
+  const authHeader = request.headers.get("authorization");
+  if (authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.substring(7);
+    try {
+      const secret = new TextEncoder().encode(process.env.AUTH_SECRET);
+      const { payload } = await jwtVerify(token, secret);
+      if (payload.sub) return payload.sub.toString();
+    } catch (jwtError) {
+      console.error("JWT verification failed:", jwtError);
+    }
+  }
+
+  return null;
+}
+
+export const POST = async (request) => {
+  const userId = await getUserId(request);
+
+  if (!userId) {
     return Response.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   try {
-    const userId = session.user.id;
 
     // Check if user has active subscription
     const [user] = await sql`
@@ -58,14 +79,13 @@ export const POST = async (request) => {
 };
 
 export const PUT = async (request) => {
-  const session = await auth();
+  const userId = await getUserId(request);
 
-  if (!session?.user?.id) {
+  if (!userId) {
     return Response.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   try {
-    const userId = session.user.id;
     const currentMonth = new Date().toISOString().slice(0, 7);
 
     // Increment scan count

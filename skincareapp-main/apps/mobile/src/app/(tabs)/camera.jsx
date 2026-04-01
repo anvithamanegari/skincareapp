@@ -123,6 +123,126 @@ export default function CameraScreen() {
     await performAnalysis();
   };
 
+  const analyzeSkinWithClaude = async (base64Data, part, signal) => {
+    const apiKey = process.env.EXPO_PUBLIC_ANTHROPIC_API_KEY;
+    if (!apiKey || apiKey === "your_anthropic_api_key_here") {
+      throw new Error(
+        "Please add your Anthropic API key to the .env file as EXPO_PUBLIC_ANTHROPIC_API_KEY",
+      );
+    }
+
+    const bodyPartPrompts = {
+      face: "Look at this facial selfie and analyze the facial skin's cosmetic appearance. Focus on complexion, pores, texture, and tone on the face.",
+      hand: "Look at this image of a hand and analyze the hand skin's appearance. Focus on texture, age spots, dryness, and overall skin condition of the hand.",
+      arm: "Look at this image of an arm and analyze the arm skin's appearance. Focus on texture, tone evenness, any bumpy texture, dryness, or discoloration.",
+    };
+
+    const bodyPartFocus = bodyPartPrompts[part] || bodyPartPrompts.face;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: "claude-haiku-4-5-20251001",
+        max_tokens: 2048,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: "image/jpeg",
+                  data: base64Data,
+                },
+              },
+              {
+                type: "text",
+                text: `You are a friendly beauty and skincare advisor. ${bodyPartFocus}
+
+IMPORTANT: Respond with ONLY a valid JSON object. Do not include any text before or after the JSON. Start your response with { and end with }.
+
+Return this exact JSON structure:
+{
+  "healthScore": 85,
+  "skinType": "combination/dry/oily/normal",
+  "conditions": [
+    {
+      "name": "Observed concern (e.g. dry patches, uneven texture)",
+      "severity": "mild/moderate/significant",
+      "location": "specific area",
+      "description": "What you visually notice"
+    }
+  ],
+  "poreAnalysis": {
+    "size": "small/medium/large",
+    "visibility": "minimal/moderate/noticeable",
+    "concernAreas": ["areas if any"]
+  },
+  "texture": {
+    "quality": "smooth/rough/bumpy/textured/combination",
+    "concerns": ["any texture observations"]
+  },
+  "summary": "Friendly summary of the skin analysis.",
+  "recommendations": {
+    "productTypes": [
+      {
+        "type": "Product type name",
+        "reason": "Why this product helps",
+        "ingredients": ["Key ingredient 1", "Key ingredient 2"]
+      }
+    ],
+    "morningRoutine": [
+      {"step": 1, "product": "Product type", "instructions": "How to apply"}
+    ],
+    "nightRoutine": [
+      {"step": 1, "product": "Product type", "instructions": "How to apply"}
+    ],
+    "dailyTips": ["Tip 1", "Tip 2"]
+  }
+}`,
+              },
+            ],
+          },
+        ],
+      }),
+      signal,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`AI analysis failed (${response.status}): ${errorText}`);
+    }
+
+    const data = await response.json();
+    const content = data.content[0].text;
+
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      return JSON.parse(jsonMatch[0]);
+    }
+
+    return {
+      healthScore: 75,
+      skinType: "combination",
+      summary: content,
+      conditions: [],
+      poreAnalysis: { size: "medium", visibility: "moderate", concernAreas: [] },
+      texture: { quality: "normal", concerns: [] },
+      recommendations: {
+        productTypes: [],
+        morningRoutine: [],
+        nightRoutine: [],
+        dailyTips: [],
+      },
+    };
+  };
+
   const performAnalysis = async () => {
     if (!cameraRef.current) return;
 
@@ -146,13 +266,8 @@ export default function CameraScreen() {
           base64: true,
         },
       );
+      console.log("[Camera] Image ready, calling Claude vision API...");
 
-      // Create base64 data URL
-      const base64Image = `data:image/jpeg;base64,${manipulatedImage.base64}`;
-      console.log("[Camera] Base64 image ready, size:", base64Image.length);
-
-      // Send to analysis API with timeout
-      console.log("[Camera] Sending to analysis API...");
       const controller = new AbortController();
       abortControllerRef.current = controller;
       const timeoutId = setTimeout(() => {
@@ -160,45 +275,27 @@ export default function CameraScreen() {
         controller.abort();
       }, 60000);
 
-      const response = await fetch("/api/analyze-skin", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          imageUri: base64Image,
-          bodyPart: bodyPart, // Pass the selected body part
-        }),
-        signal: controller.signal,
-      });
+      const analysis = await analyzeSkinWithClaude(
+        manipulatedImage.base64,
+        bodyPart,
+        controller.signal,
+      );
 
       clearTimeout(timeoutId);
-      console.log("[Camera] API response status:", response.status);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("[Camera] API error response:", errorText);
-        throw new Error(`Analysis failed: ${response.status}`);
-      }
-
-      const result = await response.json();
       console.log("[Camera] Analysis complete!");
 
-      // Increment scan count for free users
       if (!isPremium) {
         await incrementScan();
       }
 
-      // Clear loading state before navigation
       abortControllerRef.current = null;
       userCancelledRef.current = false;
       setIsAnalyzing(false);
 
-      // Navigate to results page
       router.push({
         pathname: "/(tabs)/scan",
         params: {
-          analysis: JSON.stringify(result.analysis),
+          analysis: JSON.stringify(analysis),
           imageUri: photo.uri,
           bodyPart: bodyPart,
         },

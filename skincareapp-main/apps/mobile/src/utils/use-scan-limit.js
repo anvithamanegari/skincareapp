@@ -1,5 +1,6 @@
 import React from "react";
 import { create } from "zustand";
+import { useAuthStore } from "@/utils/auth/store";
 
 const useScanLimitStore = create((set) => ({
   canScan: true,
@@ -10,8 +11,10 @@ const useScanLimitStore = create((set) => ({
   loading: true,
   checkLimit: async () => {
     try {
+      const jwt = useAuthStore.getState().auth?.jwt;
       const response = await fetch("/api/user/scans/check-limit", {
         method: "POST",
+        headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
       });
       if (!response.ok) {
         throw new Error(`Failed to check scan limit: ${response.status}`);
@@ -36,8 +39,10 @@ const useScanLimitStore = create((set) => ({
   },
   incrementScan: async () => {
     try {
+      const jwt = useAuthStore.getState().auth?.jwt;
       const response = await fetch("/api/user/scans/check-limit", {
         method: "PUT",
+        headers: jwt ? { Authorization: `Bearer ${jwt}` } : {},
       });
       if (!response.ok) {
         throw new Error(`Failed to increment scan: ${response.status}`);
@@ -82,6 +87,7 @@ export function useScanLimit() {
     loading,
     checkLimit,
     incrementScan,
+    refetch: checkLimit,
   };
 }
 
